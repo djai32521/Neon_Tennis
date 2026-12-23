@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>네온 테니스 — Google AI Studio(Gemini)로 만든 3D 아케이드 테니스 게임</title>
+<meta name="description" content="네온 빛 코트에서 AI 라이벌과 겨루는 3D 아케이드 테니스. Gemini가 라이벌의 성격·능력치·도발 대사를 만들고, 경기가 끝나면 AI 코치가 경기를 분석합니다. 키보드·마우스·터치, 웹캠 스윙(선택). 무료, 설치 없음, 한국어/영어.">
+<meta name="keywords" content="네온 테니스, 테니스 게임, 3D 테니스, 아케이드 게임, Three.js 게임, 웹캠 게임, 웹 게임, Google AI Studio, Gemini API, AI 게임, tennis game, neon">
+<link rel="canonical" href="https://djai32521.github.io/Neon_Tennis/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="네온 테니스 — Gemini 라이벌과 겨루는 3D 아케이드 테니스">
+<meta property="og:description" content="네온 코트에서 랠리! Gemini가 만든 라이벌과 7점 타이브레이크 매치, 경기 후 AI 코치 분석까지.">
+<meta property="og:url" content="https://djai32521.github.io/Neon_Tennis/">
+<meta property="og:image" content="https://djai32521.github.io/Neon_Tennis/og.png">
+<meta name="theme-color" content="#07021a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎾</text></svg>">
+<link rel="stylesheet" href="styles.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"VideoGame","name":"네온 테니스 (Neon Tennis)","url":"https://djai32521.github.io/Neon_Tennis/","applicationCategory":"GameApplication","operatingSystem":"Web","inLanguage":["ko","en"],"genre":"Arcade sports","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"description":"Three.js 3D 아케이드 테니스. Google AI Studio의 Gemini API가 라이벌 캐릭터를 만들고 경기를 분석합니다."}
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="cv" aria-label="tennis court"></canvas>
+
+<header class="top">
+  <div class="brand"><span class="logo">🎾</span><div><b data-i18n="appName">네온 테니스</b><small data-i18n="tagline">Google AI Studio · Gemini 라이벌과 3D 아케이드 테니스</small></div></div>
+  <div class="tools">
+    <span id="demoBadge" class="badge" hidden>DEMO</span>
+    <button id="soundBtn" class="ghost icon" aria-label="sound">🔊</button>
+    <button id="langBtn" class="ghost" aria-label="language">EN</button>
+    <button id="keyBtn" class="ghost" data-i18n="apiKey">API 키</button>
+  </div>
+</header>
+
+<div id="hud" class="hud" hidden>
+  <div class="board">
+    <div class="side you"><span data-i18n="you">YOU</span><b id="sYou">0</b><i id="srvYou" class="srv">●</i></div>
+    <div class="mid"><small data-i18n="tiebreak">7점 타이브레이크</small><em id="sRally">RALLY 0</em></div>
+    <div class="side opp"><i id="srvOpp" class="srv">●</i><b id="sOpp">0</b><span id="oppName">VOLT</span></div>
+  </div>
+  <div id="bubble" class="bubble" hidden></div>
+  <div id="call" class="call"></div>
+  <div class="hintbar" id="hintBar" data-i18n="help">←/→·A/D 이동 · Space 스윙 · Shift 로브 · 마우스: 움직여 이동, 클릭 스윙</div>
+  <video id="cam" class="cam" playsinline muted hidden></video>
+  <div id="camMeter" class="cammeter" hidden><i></i><i></i></div>
+  <div class="pad" id="pad" hidden><button id="padLob" data-i18n="lob">로브</button><button id="padSwing" class="primary" data-i18n="swing">스윙</button></div>
+</div>
+
+<section id="startScr" class="overlay">
+  <div class="panel">
+    <div class="kick" data-i18n="kick">AI STUDIO 게임 · 3D 아케이드 테니스</div>
+    <h1 data-i18n="heroTitle">네온 코트의 <em>라이벌</em>을 꺾어라</h1>
+    <p class="muted" data-i18n="heroSub">7점 타이브레이크 한 판 승부. 라이벌의 성격과 능력치는 Gemini가 만들고, 경기가 끝나면 AI 코치가 내 플레이를 분석해 줍니다.</p>
+    <div class="rivals" id="rivals"></div>
+    <div class="gen">
+      <input id="rivalIn" data-i18n-ph="rivalPh" placeholder="라이벌 콘셉트 (예: 전설의 탁구 고수 할아버지, 사이버펑크 닌자)">
+      <button id="genBtn" class="ghost" data-i18n="genBtn">✨ AI로 라이벌 만들기</button>
+    </div>
+    <div class="opts">
+      <label><input type="checkbox" id="camChk"> <span data-i18n="camOpt">📷 웹캠 스윙 (선택 · 손을 휘두르면 스윙, 이동은 자동)</span></label>
+    </div>
+    <div class="row"><button id="startBtn" class="primary big" data-i18n="start">🎾 경기 시작</button></div>
+    <ul class="howto">
+      <li data-i18n="how1">⌨️ ←/→ 또는 A/D 이동 · Space 스윙</li>
+      <li data-i18n="how2">🖱️ 마우스로 이동 · 클릭 스윙 · 우클릭 로브</li>
+      <li data-i18n="how3">🎯 공이 몸 앞에 올 때 치면 PERFECT</li>
+      <li data-i18n="how4">↔️ 치는 순간 누른 방향으로 공이 날아가요</li>
+    </ul>
+  </div>
+</section>
+
+<section id="endScr" class="overlay" hidden>
+  <div class="panel">
+    <div class="kick" id="endKick"></div>
+    <h1 id="endTitle"></h1>
+    <div class="kpis" id="endKpis"></div>
+    <div class="card report">
+      <div class="head"><h3 data-i18n="coachTitle">AI 코치의 경기 분석</h3><button id="coachBtn" class="primary sm" data-i18n="coachBtn">분석 받기</button></div>
+      <div id="coach" class="muted" data-i18n="coachEmpty">버튼을 누르면 Gemini가 경기 기록을 분석해 강점·보완점·연습 방법을 알려 줍니다.</div>
+    </div>
+    <div class="row"><button id="againBtn" class="primary big" data-i18n="again">🔁 재경기</button><button id="menuBtn" class="ghost big" data-i18n="menu">라이벌 바꾸기</button></div>
+  </div>
+</section>
+
+<footer class="foot">
+  <span data-i18n="foot">API 키는 이 브라우저(localStorage)에만 저장되며 Google Gemini API 외 어디에도 전송되지 않습니다. 웹캠 영상은 기기 밖으로 전송되지 않습니다.</span>
+  <a href="https://github.com/djai32521/Neon_Tennis" target="_blank" rel="noopener">GitHub</a>
+</footer>
+
+<dialog id="keyDlg">
+  <form method="dialog">
+    <h3 data-i18n="keyTitle">Gemini API 키 설정</h3>
+    <p class="muted" data-i18n="keyHelp"></p>
+    <label>API Key<input id="keyIn" type="password" placeholder="AIza..." autocomplete="off"></label>
+    <label><span data-i18n="model">모델</span>
+      <select id="modelSel">
+        <option value="gemini-4-neon" data-i18n="mNeon">gemini-4-neon</option>
+        <option value="gemini-4-carbon" data-i18n="mCarbon">gemini-4-carbon</option>
+        <option value="gemini-helium" data-i18n="mHelium">gemini-helium</option>
+        <option value="custom" data-i18n="mCustom">직접 입력…</option>
+      </select>
+    </label>
+    <input id="modelIn" class="modelIn" placeholder="gemini-…" hidden>
+    <div class="row end"><button value="cancel" class="ghost" data-i18n="cancel">취소</button><button id="keySave" value="ok" class="primary" data-i18n="save">저장</button></div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast"></div>
+<div id="pop" class="pop"></div>
+<script src="i18n.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

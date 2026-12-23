@@ -77,6 +77,7 @@ dialog input,dialog select{display:block;width:100%;margin-top:6px;padding:9px;b
   .brand small{display:none}.brand{padding:4px 10px 4px 8px}.brand b{font-size:14px;white-space:nowrap}.brand .logo{font-size:19px}
   .top{padding:8px}.tools{gap:5px}.tools button{padding:5px 8px;font-size:13px;white-space:nowrap}.badge{display:none}
   .board{top:58px}.side{padding:4px 10px;gap:6px}.side b{font-size:24px}.side span{font-size:11px}.mid{padding:3px 8px}
+  .side span{white-space:nowrap;max-width:84px;overflow:hidden;text-overflow:ellipsis}.mid small{display:none}.mid em{white-space:nowrap;font-size:12px}
   .hintbar,.foot{display:none}.call{font-size:32px}
   .cam{width:110px;height:82px;bottom:14px}.cammeter{width:110px;bottom:100px}
   .panel{padding:18px 14px}.howto{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}
